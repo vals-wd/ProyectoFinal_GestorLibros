@@ -1,0 +1,208 @@
+
+npm init -y
+npm pkg set type=module
+npm pkg set scripts.dev="node --watch server.js"
+npm pkg set scripts.start="node server.js"
+npm install express@5 zod@4
+
+
+
+projects/Introduccion-APIs $ node -e 'fetch("http://localhost:8000/products", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ nombre: "Laptop", precio: 15000, stock: 5, descripcion: "Equipo de trabajo" }) }).then(r => r.text()).then(console
+
+.log)'
+
+
+import { stdin as input, stdout as output } from "node:process";
+import * as readline from "node:readline/promises";
+
+const BASE_URL = "http://localhost:8000";
+
+class HttpError extends Error {
+  constructor(status, cuerpo) {
+    super(`La API respondió con el código ${status}`);
+    this.name = "HttpError";
+    this.status = status;
+    this.cuerpo = cuerpo;
+  }
+}
+
+async function pedirJson(ruta, opciones = {}) {
+  const response = await fetch(`${BASE_URL}${ruta}`, {
+    ...opciones,
+    signal: AbortSignal.timeout(10_000),
+  });
+  const datos = await response.json();
+  if (!response.ok) {
+    throw new HttpError(response.status, datos);
+  }
+  return datos;
+}
+
+function enviarJson(ruta, metodo, datos) {
+  return pedirJson(ruta, {
+    method: metodo,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(datos),
+  });
+}
+
+function leerNumero(texto) {
+  const limpio = texto.trim();
+  return limpio === "" ? NaN : Number(limpio);
+}
+
+function mostrarError(error) {
+  if (error instanceof HttpError) {
+    console.log(`\nLa API respondió con error ${error.status}:`);
+    console.log(JSON.stringify(error.cuerpo, null, 2));
+  } else if (error.name === "TimeoutError") {
+    console.log("\nLa API tardó demasiado en responder (tiempo agotado).");
+  } else if (error instanceof SyntaxError) {
+    console.log("\nLa API no devolvió un JSON válido.");
+  } else if (error instanceof TypeError) {
+    console.log("\nNo fue posible conectar con la API:", error.message);
+  } else {
+    throw error;
+  }
+}
+
+async function pedirDatosLibro(rl) {
+  const titulo = (await rl.question("Título: ")).trim();
+  const autor = (await rl.question("Autor: ")).trim();
+  const paginas = leerNumero(await rl.question("Páginas: "));
+  const estado = (await rl.question("Estado (pendiente, leyendo, leido): ")).trim();
+  const califTexto = (await rl.question("Calificación 1-5 (opcional, Enter para omitir): ")).trim();
+
+  if (!Number.isFinite(paginas)) {
+    console.log("Páginas debe ser un número válido.");
+    return null;
+  }
+
+  let calificacion = null;
+  if (califTexto !== "") {
+    calificacion = leerNumero(califTexto);
+    if (!Number.isFinite(calificacion)) {
+      console.log("Calificación debe ser un número entero válido o quedar vacía.");
+      return null;
+    }
+  }
+
+  return { titulo, autor, paginas, estado, calificacion };
+}
+
+async function agregarLibro(rl) {
+  const libro = await pedirDatosLibro(rl);
+  if (!libro) return;
+
+  const creado = await enviarJson("/books", "POST", libro);
+  console.log("\nLibro guardado con éxito:");
+  console.log(creado);
+}
+
+async function listarLibros(rl) {
+  const estado = (await rl.question("Filtrar por estado (Enter para omitir): ")).trim();
+  const autor = (await rl.question("Filtrar por autor (Enter para omitir): ")).trim();
+
+  const params = new URLSearchParams();
+  if (estado !== "") params.set("estado", estado);
+  if (autor !== "") params.set("autor", autor);
+
+  const query = params.toString();
+  const ruta = query ? `/books?${query}` : "/books";
+  const libros = await pedirJson(ruta);
+
+  if (libros.length === 0) {
+    console.log("\nNo se encontraron libros con esos criterios.");
+    return;
+  }
+
+  console.log("\nLibros:");
+  for (const libro of libros) {
+    console.log(
+      `[${libro.id}] ${libro.titulo} — ${libro.autor} (${libro.estado})`,
+    );
+  }
+}
+
+async function verLibro(rl) {
+  const idTexto = (await rl.question("ID del libro: ")).trim();
+  const libros = await pedirJson(`/books/${encodeURIComponent(idTexto)}`);
+  console.log("\nDetalle del libro:");
+  console.log(libros);
+}
+
+async function actualizarLibro(rl) {
+  const idTexto = (await rl.question("ID del libro a actualizar: ")).trim();
+  const datos = await pedirDatosLibro(rl);
+  if (!datos) return;
+
+  const actualizado = await enviarJson(
+    `/books/${encodeURIComponent(idTexto)}`,
+    "PUT",
+    datos,
+  );
+  console.log("\nLibro actualizado:");
+  console.log(actualizado);
+}
+
+async function eliminarLibro(rl) {
+  const idTexto = (await rl.question("ID del libro a eliminar: ")).trim();
+  const respuesta = await pedirJson(`/books/${encodeURIComponent(idTexto)}`, {
+    method: "DELETE",
+  });
+  console.log("\nResultado:", respuesta.mensaje ?? "Libro eliminado");
+}
+
+function imprimirMenu() {
+  console.log("\n=== Lista de lectura ===");
+  console.log("1. Agregar un libro");
+  console.log("2. Listar libros");
+  console.log("3. Ver un libro");
+  console.log("4. Actualizar un libro");
+  console.log("5. Eliminar un libro");
+  console.log("6. Salir");
+}
+
+async function main() {
+  const rl = readline.createInterface({ input, output });
+
+  try {
+    while (true) {
+      imprimirMenu();
+      const opcion = (await rl.question("Elige una opción: ")).trim();
+
+      try {
+        switch (opcion) {
+          case "1":
+            await agregarLibro(rl);
+            break;
+          case "2":
+            await listarLibros(rl);
+            break;
+          case "3":
+            await verLibro(rl);
+            break;
+          case "4":
+            await actualizarLibro(rl);
+            break;
+          case "5":
+            await eliminarLibro(rl);
+            break;
+          case "6":
+            console.log("Saliendo...");
+            return;
+          default:
+            console.log("Opción no válida. Elige un número del 1 al 6.");
+        }
+      } catch (error) {
+        mostrarError(error);
+      }
+    }
+  } finally {
+    rl.close();
+  }
+}
+
+if (import.meta.main) {
+  await main();
+}

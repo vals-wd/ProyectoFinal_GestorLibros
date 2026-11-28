@@ -1,0 +1,182 @@
+###Salud [200,"OK"]
+GET http://localhost:8000/health 
+
+
+
+###CREAR
+### Libro sin calificación (POST) [201]
+POST http://localhost:8000/books
+Content-Type: application/json
+
+{
+    "titulo": "Harry Potter y la Orden del Fénix",
+    "autor": "J. K. Rowling",
+    "paginas": 896,
+    "estado": "leyendo"
+}
+
+### Libro con estado distinto a leido (POST) [422]
+POST http://localhost:8000/books
+Content-Type: application/json
+
+{
+    "titulo": "Harry Potter y el misterio del principe",
+    "autor": "J. K. Rowling",
+    "paginas": 796,
+    "estado": "pendiente",
+    "calificacion": 5
+}
+### Libro con paginas como texto(POST) [422]
+POST http://localhost:8000/books
+Content-Type: application/json
+
+{
+    "titulo": "Harry Potter y el misterio del principe",
+    "autor": "J. K. Rowling",
+    "paginas": "796",
+    "estado": "pendiente",
+    "calificacion": 5
+}
+### Libro con un campo adicional (POST) [422]
+POST http://localhost:8000/books
+Content-Type: application/json
+
+{
+    "titulo": "Harry Potter y el misterio del principe",
+    "autor": "J. K. Rowling",
+    "paginas": 796,
+    "estado": "leido",
+    "calificacion": 5,
+    "editorial": "Salamandra"
+}
+### Libro con JSON no valido (POST) [400]
+POST http://localhost:8000/books
+Content-Type: application/json
+
+{
+    "titulo": "Harry Potter y el misterio del principe",
+    "autor": "J. K. Rowling",
+    "paginas": 796,
+    "estado": "leido"
+    "calificacion": 5
+}
+
+
+
+### LISTAR
+### Sin flitros [200]
+GET http://localhost:8000/books
+### Filtro por estado [200]
+GET http://localhost:8000/books?estado=pendiente
+### Filtro por autor [200]
+GET http://localhost:8000/books?autor=Rowling
+### Estado inválido en el filtro. [422]
+GET http://localhost:8000/books?estado=terminado
+
+
+
+
+###CONSULTAR
+
+
+### ID existente (GET) [200]
+GET http://localhost:8000/books/2
+
+### ID inexistente (GET) [404]
+GET http://localhost:8000/books/99999
+
+### ID no numérico (GET) [422]
+GET http://localhost:8000/books/abc
+
+
+
+###ACTUALIZAR
+
+###  Cambio válido [200]
+PUT http://localhost:8000/books/10
+Content-Type: application/json
+
+{
+    "titulo": "Harry Potter y el misterio del principe",
+    "autor": "J. K. Rowling",
+    "paginas": 796,
+    "estado": "pendiente"
+}
+### Regla de calificación incumplida [422]
+PUT http://localhost:8000/books/10
+Content-Type: application/json
+
+{
+    "titulo": "Harry Potter y el misterio del principe",
+    "autor": "J. K. Rowling",
+    "paginas": 796,
+    "estado": "pendiente",
+    "calificacion": 3
+}
+### Id inexistente [404]
+PUT http://localhost:8000/books/100
+Content-Type: application/json
+
+{
+    "titulo": "Harry Potter y el misterio del principe",
+    "autor": "J. K. Rowling",
+    "paginas": 796,
+    "estado": "pendiente"
+}
+
+
+
+###ELIMINAR
+### ID existente (DELETE) [200]
+DELETE http://localhost:8000/books/2
+
+### El mismo ID otra vez (DELETE) [404]
+DELETE http://localhost:8000/books/2
+
+
+
+###OTROS
+### Ruta inexistente con respuesta JSON (GET) [404]
+GET http://localhost:8000/libros
+
+### Duplicados: primer libro (POST) [201]
+POST http://localhost:8000/books
+Content-Type: application/json
+
+{
+    "titulo": "La sombra del viento",
+    "autor": "Carlos Ruiz Zafón",
+    "paginas": 576,
+    "estado": "pendiente"
+}
+
+### Duplicados: el mismo libro otra vez, se permiten (POST) [201]
+POST http://localhost:8000/books
+Content-Type: application/json
+
+{
+    "titulo": "La sombra del viento",
+    "autor": "Carlos Ruiz Zafón",
+    "paginas": 576,
+    "estado": "pendiente"
+}
+
+
+
+
+
+
+
+
+
+###
+
+### Borrar un producto (DELETE)
+
+DELETE http://localhost:8000/books/5
+###
+
+
+###
+
+

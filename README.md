@@ -72,7 +72,7 @@ El cliente vuelve a pedir todos los campos. Como PUT reemplaza todo el libro, es
 
 4. Libros duplicados
 
-Permito dos libros con el mismo título y autor. Una persona puede tener dos ediciones o dos ejemplares del mismo libro, y bloquear el duplicado obligaría a decidir cómo comparar mayúsculas, espacios y acentos, con riesgo de rechazar libros legítimos. En pruebas.http hay una petición que crea el mismo libro dos veces y espera 201 en ambas.
+Permito dos libros con el mismo título y autor. Una persona puede tener dos ediciones o dos ejemplares del mismo libro, y bloquear el duplicado obligaría a decidir cómo comparar mayúsculas, espacios y acentos, con riesgo de rechazar libros legítimos.
 
 Pruebas
 

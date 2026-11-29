@@ -60,11 +60,11 @@ GET /stats y la opción 6 del menú muestran cuántos libros hay en cada estado,
 Decisiones de diseño
 1. Dónde vive la regla de calificación
 
-La puse en el esquema de Zod (BookInput, con .refine). Así la regla vive en un solo lugar y se aplica igual en POST y en PUT, sin repetirla en cada ruta, y las rutas se quedan solo con el flujo HTTP. La ventaja de ponerla en la ruta sería poder devolver un mensaje o código muy específico por caso, pero a cambio habría que duplicar la lógica.
+Se colocó en el esquema de Zod (BookInput, con .refine). Así la regla vive en un solo lugar y se aplica igual en POST y en PUT, sin repetirla en cada ruta, y las rutas se quedan solo con el flujo HTTP. La ventaja de ponerla en la ruta sería poder devolver un mensaje o código muy específico por caso, pero a cambio habría que duplicar la lógica.
 
 2. Filtro por autor
 
-Uso coincidencia parcial y sin distinguir mayúsculas: LOWER(autor) LIKE LOWER(?) ESCAPE '\', con el valor %texto% pasado como parámetro, así que nunca concateno datos del usuario en el SQL. Antes de armar el valor escapo \, % y _, para que el usuario los busque como texto normal y no como comodines. Elegí coincidencia parcial porque es más cómodo buscar "García" que escribir el nombre completo. Limitación: LOWER de SQLite solo normaliza letras ASCII, por lo que "Márquez" y "MÁRQUEZ" no coinciden.
+Se utilizó coincidencia parcial y sin distinguir mayúsculas: LOWER(autor) LIKE LOWER(?) ESCAPE '\', con el valor %texto% pasado como parámetro, así que nunca se concatenan datos del usuario en el SQL. Antes de armar el valor escapo \, % y _, para que el usuario los busque como texto normal y no como comodines. Se eligió coincidencia parcial porque es más cómodo buscar "García" que escribir el nombre completo. Limitación: LOWER de SQLite solo normaliza letras ASCII, por lo que "Márquez" y "MÁRQUEZ" no coinciden.
 
 3. Actualizar desde el cliente
 
@@ -72,7 +72,7 @@ El cliente vuelve a pedir todos los campos. Como PUT reemplaza todo el libro, es
 
 4. Libros duplicados
 
-Permito dos libros con el mismo título y autor. Una persona puede tener dos ediciones o dos ejemplares del mismo libro, y bloquear el duplicado obligaría a decidir cómo comparar mayúsculas, espacios y acentos, con riesgo de rechazar libros legítimos.
+Se permiten dos libros con el mismo título y autor. Una persona puede tener dos ediciones o dos ejemplares del mismo libro, y bloquear el duplicado obligaría a decidir cómo comparar mayúsculas, espacios y acentos, con riesgo de rechazar libros legítimos.
 
 Pruebas
 
